@@ -1,0 +1,2139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataForge — Data Cleaning & Analytics</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #080a0f;
+      --bg2: #0f1219;
+      --bg3: #161b26;
+      --bg4: #1d2333;
+      --border: rgba(255,255,255,0.06);
+      --border-md: rgba(255,255,255,0.11);
+      --border-hi: rgba(255,255,255,0.18);
+      --accent: #39ffa0;
+      --accent-dim: rgba(57,255,160,0.15);
+      --accent2: #6e8eff;
+      --accent2-dim: rgba(110,142,255,0.15);
+      --accent3: #ff5e6c;
+      --accent4: #ffc142;
+      --text: #dde3f0;
+      --text-muted: #5a6580;
+      --text-dim: #2e3550;
+      --font-display: 'Syne', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+      --r: 12px;
+      --r-sm: 8px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.6;
+      overflow-x: hidden;
+      cursor: default;
+    }
+
+    .cursor-dot {
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%,-50%);
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    .cursor-ring {
+      width: 32px; height: 32px;
+      border: 1px solid rgba(57,255,160,0.4);
+      border-radius: 50%;
+      position: fixed;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%,-50%);
+      transition: transform 0.12s ease, width 0.2s, height 0.2s, opacity 0.2s;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.025;
+      pointer-events: none;
+      z-index: 9990;
+    }
+
+    #landing { display: block; }
+    #app     { display: none; }
+
+    .landing-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0;
+      animation: orbFloat 8s ease-in-out infinite;
+    }
+
+    .orb1 {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(57,255,160,0.18), transparent 70%);
+      top: -200px; left: -100px;
+      animation-delay: 0s;
+    }
+    .orb2 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(110,142,255,0.14), transparent 70%);
+      top: 20%; right: -150px;
+      animation-delay: 2s;
+    }
+    .orb3 {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(255,94,108,0.1), transparent 70%);
+      bottom: 0; left: 30%;
+      animation-delay: 4s;
+    }
+
+    @keyframes orbFloat {
+      0%   { opacity: 0; transform: translateY(0px) scale(1); }
+      20%  { opacity: 1; }
+      50%  { transform: translateY(-30px) scale(1.05); }
+      80%  { opacity: 1; }
+      100% { opacity: 0; transform: translateY(0px) scale(1); }
+    }
+
+    .grid-lines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 40%, transparent 100%);
+    }
+
+    .landing-wrap {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 48px;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      background: rgba(8,10,15,0.6);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      animation: slideDown 0.6s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    @keyframes slideDown {
+      from { transform: translateY(-100%); opacity: 0; }
+      to   { transform: translateY(0); opacity: 1; }
+    }
+
+    .nav-logo {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .nav-links { display: flex; gap: 32px; align-items: center; }
+    .nav-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13px;
+      transition: color 0.2s;
+      letter-spacing: 0.03em;
+    }
+    .nav-link:hover { color: var(--text); }
+
+    .nav-cta {
+      padding: 9px 20px;
+      background: var(--accent);
+      color: #050709;
+      border: none;
+      border-radius: var(--r-sm);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .nav-cta:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(57,255,160,0.3);
+    }
+
+    .hero {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 100px 32px 80px;
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border: 1px solid rgba(57,255,160,0.25);
+      border-radius: 999px;
+      background: rgba(57,255,160,0.06);
+      color: var(--accent);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      margin-bottom: 32px;
+      animation: fadeUp 0.7s 0.2s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    .badge-dot {
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(52px, 8vw, 96px);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -3px;
+      color: var(--text);
+      margin-bottom: 24px;
+      animation: fadeUp 0.7s 0.35s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    .hero-title .word-forge {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 60%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      position: relative;
+    }
+
+    .hero-sub {
+      max-width: 520px;
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1.7;
+      margin-bottom: 48px;
+      animation: fadeUp 0.7s 0.5s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      animation: fadeUp 0.7s 0.65s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    .btn-hero-primary {
+      padding: 14px 32px;
+      background: var(--accent);
+      color: #050709;
+      border: none;
+      border-radius: var(--r-sm);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-hero-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 40px rgba(57,255,160,0.35);
+    }
+
+    .btn-hero-ghost {
+      padding: 14px 28px;
+      border: 1px solid var(--border-md);
+      border-radius: var(--r-sm);
+      background: transparent;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .btn-hero-ghost:hover { border-color: var(--border-hi); background: var(--bg2); }
+
+    .scroll-hint {
+      margin-top: 64px;
+      animation: fadeUp 0.7s 0.9s cubic-bezier(0.16,1,0.3,1) both;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-dim);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .scroll-arrow {
+      width: 24px; height: 24px;
+      border-right: 1px solid var(--text-dim);
+      border-bottom: 1px solid var(--text-dim);
+      transform: rotate(45deg);
+      animation: scrollBounce 1.6s ease-in-out infinite;
+    }
+
+    @keyframes scrollBounce {
+      0%, 100% { transform: rotate(45deg) translateY(0); opacity: 0.4; }
+      50%       { transform: rotate(45deg) translateY(6px); opacity: 1; }
+    }
+
+    .features {
+      padding: 100px 48px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .section-tag {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 700;
+      letter-spacing: -1px;
+      color: var(--text);
+      margin-bottom: 16px;
+      line-height: 1.1;
+    }
+
+    .section-desc {
+      color: var(--text-muted);
+      font-size: 14px;
+      max-width: 480px;
+      line-height: 1.7;
+      margin-bottom: 56px;
+    }
+
+    .feature-grid {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+    }
+
+    .feature-row {
+      display: grid;
+      gap: 1px;
+      background: var(--border);
+    }
+
+    .feature-row-1 { grid-template-columns: repeat(4, 1fr); }
+    .feature-row-2 { grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--border); }
+
+    .feature-card {
+      background: var(--bg2);
+      padding: 24px;
+      transition: background 0.2s;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: background 0.2s, opacity 0.6s cubic-bezier(0.16,1,0.3,1), transform 0.6s cubic-bezier(0.16,1,0.3,1);
+    }
+
+    .feature-card.visible { opacity: 1; transform: translateY(0); }
+    .feature-card:hover { background: var(--bg3); }
+
+    .feature-icon {
+      width: 44px; height: 44px;
+      border-radius: var(--r-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border-md);
+    }
+
+    .feature-icon.green { background: rgba(57,255,160,0.08); }
+    .feature-icon.blue  { background: rgba(110,142,255,0.08); }
+    .feature-icon.red   { background: rgba(255,94,108,0.08); }
+    .feature-icon.amber { background: rgba(255,193,66,0.08); }
+    .feature-icon.purple { background: rgba(168,139,250,0.08); }
+
+    .feature-name {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .feature-desc { color: var(--text-muted); font-size: 13px; line-height: 1.6; }
+
+    .steps {
+      padding: 100px 48px;
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid var(--border);
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 40px;
+      margin-top: 56px;
+      position: relative;
+    }
+
+    .steps-grid::before {
+      content: '';
+      position: absolute;
+      top: 22px;
+      left: 10%;
+      right: 10%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border-md), var(--accent-dim), var(--border-md), transparent);
+    }
+
+    .step-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.6s cubic-bezier(0.16,1,0.3,1), transform 0.6s cubic-bezier(0.16,1,0.3,1);
+    }
+
+    .step-item.visible { opacity: 1; transform: translateY(0); }
+
+    .step-num {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border-md);
+      background: var(--bg2);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-muted);
+      position: relative;
+      z-index: 1;
+    }
+
+    .step-item.active .step-num {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(57,255,160,0.06);
+      box-shadow: 0 0 20px rgba(57,255,160,0.2);
+    }
+
+    .step-name {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .step-desc { color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+
+    .stats-banner {
+      padding: 64px 48px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 40px;
+      position: relative;
+      z-index: 1;
+      background: var(--bg2);
+    }
+
+    .stat-item {
+      text-align: center;
+      opacity: 0;
+      transform: scale(0.9);
+      transition: opacity 0.5s, transform 0.5s;
+    }
+    .stat-item.visible { opacity: 1; transform: scale(1); }
+
+    .stat-num {
+      font-family: var(--font-display);
+      font-size: 48px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+    }
+
+    .stat-label-sm {
+      color: var(--text-muted);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 8px;
+    }
+
+    .cta-section {
+      padding: 120px 48px;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cta-glow {
+      position: absolute;
+      width: 500px; height: 300px;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(ellipse, rgba(57,255,160,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .cta-title {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 5vw, 60px);
+      font-weight: 800;
+      letter-spacing: -2px;
+      color: var(--text);
+      margin-bottom: 20px;
+      line-height: 1.05;
+    }
+
+    .cta-sub {
+      color: var(--text-muted);
+      font-size: 15px;
+      margin-bottom: 40px;
+      max-width: 400px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .footer {
+      padding: 32px 48px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 1;
+    }
+
+    .footer-logo {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .footer-copy { color: var(--text-dim); font-size: 12px; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ═══ APP ═══ */
+    .app-layout { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 240px;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      padding: 0;
+      position: fixed;
+      height: 100vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+      animation: sidebarIn 0.5s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    @keyframes sidebarIn {
+      from { transform: translateX(-100%); opacity: 0; }
+      to   { transform: translateX(0); opacity: 1; }
+    }
+
+    .sidebar-head {
+      padding: 24px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-brand {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 2px;
+    }
+    .sidebar-tagline { font-size: 11px; color: var(--text-muted); }
+
+    .sidebar-nav { padding: 16px 12px; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+
+    .nav-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-radius: var(--r-sm);
+      background: transparent;
+      color: var(--text-muted);
+      text-align: left;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .nav-step {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: var(--bg3);
+      border: 1px solid var(--text-dim);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-dim);
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover { color: var(--text); background: var(--bg3); }
+    .nav-btn.active {
+      color: var(--accent);
+      background: rgba(57,255,160,0.06);
+      border-color: rgba(57,255,160,0.18);
+    }
+    .nav-btn.active .nav-step {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #080a0f;
+    }
+
+    .back-btn {
+      margin: 12px;
+      padding: 10px 14px;
+      background: transparent;
+      border: 1px solid var(--border-md);
+      border-radius: var(--r-sm);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .back-btn:hover { color: var(--text); border-color: var(--border-hi); }
+
+    .main-content {
+      margin-left: 240px;
+      width: calc(100% - 240px);
+      padding: 36px;
+      animation: mainIn 0.5s 0.1s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    @keyframes mainIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-head { margin-bottom: 28px; }
+    .page-title {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 5px;
+    }
+    .page-desc { color: var(--text-muted); font-size: 13px; }
+
+    .section { display: none; }
+    .section.active { display: block; animation: sectionIn 0.35s cubic-bezier(0.16,1,0.3,1) both; }
+
+    @keyframes sectionIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 16px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .stat-card:hover { border-color: var(--border-md); transform: translateY(-1px); }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .stat-val {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .sv-green { color: var(--accent); }
+    .sv-blue  { color: var(--accent2); }
+    .sv-red   { color: var(--accent3); }
+    .sv-amber { color: var(--accent4); }
+    .sv-purple { color: #a78bfa; }
+    .sv-sm { font-size: 14px !important; font-family: var(--font-mono) !important; font-weight: 400 !important; }
+
+    .upload-zone {
+      border: 1px dashed var(--border-hi);
+      border-radius: var(--r);
+      padding: 56px 32px;
+      text-align: center;
+      background: var(--bg2);
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s, background 0.2s;
+      cursor: pointer;
+    }
+    .upload-zone::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% -10%, rgba(57,255,160,0.05) 0%, transparent 65%);
+      pointer-events: none;
+    }
+    .upload-zone:hover { border-color: var(--accent); }
+    .upload-zone:hover::before { background: radial-gradient(ellipse at 50% -10%, rgba(57,255,160,0.09) 0%, transparent 65%); }
+
+    .upload-zone input[type="file"] {
+      position: absolute; opacity: 0; inset: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+
+    .upload-icon-big { font-size: 44px; display: block; margin-bottom: 16px; }
+    .upload-title-big { font-family: var(--font-display); font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+    .upload-sub-big { color: var(--text-muted); font-size: 13px; margin-bottom: 20px; }
+
+    .btn {
+      padding: 9px 16px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-md);
+      background: transparent;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      letter-spacing: 0.02em;
+    }
+    .btn:hover { background: var(--bg3); border-color: var(--border-hi); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #080a0f; font-weight: 500; }
+    .btn-primary:hover { background: #50ffaa; border-color: #50ffaa; box-shadow: 0 6px 20px rgba(57,255,160,0.28); }
+
+    .btn-ghost-green { border-color: rgba(57,255,160,0.3); color: var(--accent); }
+    .btn-ghost-green:hover { background: rgba(57,255,160,0.06); }
+
+    .btn-ghost-red { border-color: rgba(255,94,108,0.3); color: var(--accent3); }
+    .btn-ghost-red:hover { background: rgba(255,94,108,0.06); }
+
+    .btn-ghost-purple { border-color: rgba(168,139,250,0.3); color: #a78bfa; }
+    .btn-ghost-purple:hover { background: rgba(168,139,250,0.06); }
+
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-lbl { font-size: 11px; color: var(--text-muted); letter-spacing: 0.07em; text-transform: uppercase; }
+
+    select {
+      padding: 9px 30px 9px 12px;
+      border: 1px solid var(--border-md);
+      border-radius: var(--r-sm);
+      background: var(--bg3);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%235a6580' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      transition: border-color 0.15s;
+    }
+    select:focus { outline: none; border-color: var(--accent); }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: var(--r-sm);
+      font-size: 13px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      animation: alertIn 0.3s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    @keyframes alertIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .alert-info { background: rgba(57,255,160,0.06); border: 1px solid rgba(57,255,160,0.2); color: #9dffd9; }
+    .alert-warn { background: rgba(255,193,66,0.06); border: 1px solid rgba(255,193,66,0.2); color: #ffdf9a; }
+    .alert-danger { background: rgba(255,94,108,0.06); border: 1px solid rgba(255,94,108,0.2); color: #ffb0b8; }
+    .alert-purple { background: rgba(168,139,250,0.06); border: 1px solid rgba(168,139,250,0.2); color: #c4b5fd; }
+
+    .table-container {
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+      margin-top: 20px;
+      animation: fadeUp 0.4s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    .table-bar {
+      padding: 12px 18px;
+      background: var(--bg3);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .table-bar-title { font-family: var(--font-display); font-size: 13px; font-weight: 600; }
+    .table-bar-meta { font-size: 11px; color: var(--text-muted); }
+    .table-scroll { overflow: auto; max-height: 420px; }
+
+    table { width: 100%; border-collapse: collapse; min-width: 600px; }
+    th {
+      background: var(--bg3);
+      padding: 9px 14px;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-align: left;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 1;
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 14px;
+      font-size: 13px;
+      color: var(--text);
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr { transition: background 0.1s; }
+    tr:hover td { background: rgba(255,255,255,0.015); }
+    td.rn { color: var(--text-dim); font-size: 11px; width: 40px; }
+
+    .cell-changed { background: rgba(255,193,66,0.12) !important; color: var(--accent4) !important; }
+    .row-blank td { background: rgba(255,193,66,0.04) !important; }
+    .row-removed td { background: rgba(255,94,108,0.06) !important; color: rgba(255,94,108,0.5) !important; text-decoration: line-through; }
+
+    .type-badge {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px; border-radius: 999px;
+      font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 500;
+    }
+    .tb-num  { background: rgba(57,255,160,0.1); color: var(--accent); border: 1px solid rgba(57,255,160,0.22); }
+    .tb-text { background: rgba(110,142,255,0.1); color: var(--accent2); border: 1px solid rgba(110,142,255,0.22); }
+    .tb-date { background: rgba(255,193,66,0.1); color: var(--accent4); border: 1px solid rgba(255,193,66,0.22); }
+    .tb-empty{ background: rgba(90,101,128,0.1); color: var(--text-muted); border: 1px solid var(--border); }
+
+    .legend {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .lpill {
+      padding: 3px 10px; border-radius: 999px; font-size: 11px; border: 1px solid;
+    }
+    .lp-y { background: rgba(255,193,66,0.08); border-color: rgba(255,193,66,0.25); color: var(--accent4); }
+    .lp-r { background: rgba(255,94,108,0.08); border-color: rgba(255,94,108,0.25); color: var(--accent3); }
+    .lp-b { background: rgba(110,142,255,0.08); border-color: rgba(110,142,255,0.25); color: var(--accent2); }
+
+    .panel {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+    .panel-title {
+      font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase;
+      color: var(--text-muted); margin-bottom: 18px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .panel-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    .chart-wrap {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 24px;
+      margin-top: 20px;
+      height: 420px;
+      position: relative;
+    }
+
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+    .empty-state-icon { font-size: 36px; margin-bottom: 14px; display: block; }
+    .empty-state-title { font-family: var(--font-display); font-size: 15px; color: var(--text); margin-bottom: 6px; }
+
+    /* ── INSIGHTS STYLES ── */
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .insight-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 20px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .insight-card:hover { border-color: var(--border-md); transform: translateY(-1px); }
+
+    .insight-card-title {
+      font-size: 11px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .insight-card-title .dot {
+      width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+    }
+    .dot-green { background: var(--accent); }
+    .dot-blue  { background: var(--accent2); }
+    .dot-amber { background: var(--accent4); }
+    .dot-red   { background: var(--accent3); }
+    .dot-purple { background: #a78bfa; }
+
+    .freq-table { width: 100%; }
+    .freq-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .freq-label { font-size: 12px; color: var(--text); min-width: 80px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .freq-bar-wrap { flex: 1; height: 6px; background: var(--bg4); border-radius: 3px; overflow: hidden; }
+    .freq-bar { height: 100%; border-radius: 3px; transition: width 0.8s cubic-bezier(0.16,1,0.3,1); }
+    .freq-count { font-size: 11px; color: var(--text-muted); min-width: 28px; text-align: right; }
+
+    .trend-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .trend-item:last-child { border-bottom: none; }
+    .trend-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+    .trend-text { font-size: 13px; color: var(--text); line-height: 1.5; }
+    .trend-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .interp-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--r-sm);
+      margin-bottom: 8px;
+    }
+    .interp-item.good  { background: rgba(57,255,160,0.05); border: 1px solid rgba(57,255,160,0.14); }
+    .interp-item.warn  { background: rgba(255,193,66,0.05); border: 1px solid rgba(255,193,66,0.14); }
+    .interp-item.info  { background: rgba(110,142,255,0.05); border: 1px solid rgba(110,142,255,0.14); }
+    .interp-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .interp-text { font-size: 13px; line-height: 1.5; }
+    .interp-text.good-text  { color: #9dffd9; }
+    .interp-text.warn-text  { color: #ffdf9a; }
+    .interp-text.info-text  { color: #b0c4ff; }
+
+    .col-stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .col-stat-row:last-child { border-bottom: none; }
+    .col-stat-key { color: var(--text-muted); }
+    .col-stat-val { color: var(--text); font-weight: 500; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--bg3);
+      border: 1px solid var(--border-md);
+      border-radius: var(--r-sm);
+      padding: 14px 20px;
+      font-size: 13px;
+      color: var(--text);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: toastIn 0.4s cubic-bezier(0.16,1,0.3,1) both;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(20px) scale(0.95); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes toastOut {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to   { opacity: 0; transform: translateY(20px) scale(0.95); }
+    }
+    .toast-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+    @media (max-width: 800px) {
+      .sidebar { width: 100%; height: auto; position: relative; }
+      .main-content { margin-left: 0; width: 100%; padding: 16px; }
+      .features, .steps, .cta-section, .footer { padding-left: 24px; padding-right: 24px; }
+      .nav { padding: 18px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- ═══ LANDING ═══ -->
+<div id="landing">
+  <div class="landing-bg">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+  </div>
+  <div class="grid-lines"></div>
+
+  <div class="landing-wrap">
+    <nav class="nav">
+      <div class="nav-logo">DataForge</div>
+      <div class="nav-links">
+        <a href="#features" class="nav-link">Features</a>
+        <a href="#workflow" class="nav-link">Workflow</a>
+        <button class="nav-cta" onclick="goToApp()">Launch App →</button>
+      </div>
+    </nav>
+
+    <section class="hero">
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        No install needed — runs in your browser
+      </div>
+      <h1 class="hero-title">
+        Raw data,<br><span class="word-forge">forged clean.</span>
+      </h1>
+      <p class="hero-sub">
+        Upload messy CSV or Excel files. Profile, clean, compare, generate insights, and visualize — all in one zero-dependency workflow.
+      </p>
+      <div class="hero-actions">
+        <button class="btn-hero-primary" onclick="goToApp()">
+          Start Cleaning <span style="font-size:16px;">→</span>
+        </button>
+        <button class="btn-hero-ghost" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})">
+          See Features
+        </button>
+      </div>
+      <div class="scroll-hint">
+        <span>Scroll to explore</span>
+        <div class="scroll-arrow"></div>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <div class="section-tag">// capabilities</div>
+      <h2 class="section-title">Everything your data needs</h2>
+      <p class="section-desc">Six focused modules that take you from raw file to clean, insightful, visualized output.</p>
+
+      <div class="feature-grid">
+        <div class="feature-row feature-row-1">
+          <div class="feature-card">
+            <div class="feature-icon green">📂</div>
+            <div class="feature-name">Smart Upload</div>
+            <div class="feature-desc">Drag and drop CSV, XLSX, or XLS files. Instantly previews your dataset in a clean table with row and column counts.</div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon blue">🔍</div>
+            <div class="feature-name">Data Profiling</div>
+            <div class="feature-desc">Auto-detects column types, counts missing values, duplicate rows, blank rows, and computes basic statistics per column.</div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon red">⚡</div>
+            <div class="feature-name">Automated Cleaning</div>
+            <div class="feature-desc">Trim whitespace, standardize casing, fill or remove blank values, deduplicate rows — all with a single click.</div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon amber">📊</div>
+            <div class="feature-name">Visual Comparison</div>
+            <div class="feature-desc">Side-by-side diff view highlights exactly which cells changed and which rows were removed during cleaning.</div>
+          </div>
+        </div>
+        <div class="feature-row feature-row-2">
+          <div class="feature-card">
+            <div class="feature-icon purple">🧠</div>
+            <div class="feature-name">Insights Generation</div>
+            <div class="feature-desc">Auto-generates summary statistics, most frequent values, trend patterns, and plain-language interpretations of your data.</div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon green">📈</div>
+            <div class="feature-name">Chart Dashboard</div>
+            <div class="feature-desc">Generate bar, line, and pie charts. Select any two columns and render publication-quality charts instantly.</div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon blue">⬇</div>
+            <div class="feature-name">Export to CSV</div>
+            <div class="feature-desc">Download your cleaned dataset as a CSV file in one click. No account, no upload to external servers.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="steps" id="workflow">
+      <div class="section-tag">// workflow</div>
+      <h2 class="section-title">Six steps, zero friction</h2>
+      <p class="section-desc">A linear, opinionated pipeline designed so nothing falls through the cracks.</p>
+
+      <div class="steps-grid">
+        <div class="step-item active">
+          <div class="step-num">1</div>
+          <div class="step-name">Upload</div>
+          <div class="step-desc">Drop any CSV or Excel file to load your dataset</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div class="step-name">Profile</div>
+          <div class="step-desc">Auto-detect types, missing values, and stats</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-name">Clean</div>
+          <div class="step-desc">Apply transformations with live preview</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">4</div>
+          <div class="step-name">Compare</div>
+          <div class="step-desc">Diff original vs cleaned side-by-side</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">5</div>
+          <div class="step-name">Insights</div>
+          <div class="step-desc">Summary stats, top values, trends, and interpretations</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">6</div>
+          <div class="step-name">Visualize</div>
+          <div class="step-desc">Chart your data and export a clean CSV</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="stats-banner">
+      <div class="stat-item">
+        <div class="stat-num">6</div>
+        <div class="stat-label-sm">Pipeline Steps</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">3</div>
+        <div class="stat-label-sm">Chart Types</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">0</div>
+        <div class="stat-label-sm">Server Uploads</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">∞</div>
+        <div class="stat-label-sm">Rows Supported</div>
+      </div>
+    </div>
+
+    <section class="cta-section">
+      <div class="cta-glow"></div>
+      <h2 class="cta-title">Ready to forge<br>clean data?</h2>
+      <p class="cta-sub">No sign-up, no installs. Just drop a file and start cleaning in seconds.</p>
+      <button class="btn-hero-primary" onclick="goToApp()" style="font-size:15px;padding:16px 40px;">
+        Open DataForge →
+      </button>
+    </section>
+
+    <footer class="footer">
+      <div class="footer-logo">DataForge</div>
+      <div class="footer-copy">Runs entirely in your browser. No data leaves your machine.</div>
+    </footer>
+  </div>
+</div>
+
+
+<!-- ═══ APP ═══ -->
+<div id="app">
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="sidebar-brand">DataForge</div>
+        <div class="sidebar-tagline">Cleaning &amp; Analytics</div>
+      </div>
+      <div class="sidebar-nav">
+        <button class="nav-btn active" onclick="showSection('upload', this)">
+          <span class="nav-step">1</span> Upload Dataset
+        </button>
+        <button class="nav-btn" onclick="showSection('profile', this)">
+          <span class="nav-step">2</span> Data Profiling
+        </button>
+        <button class="nav-btn" onclick="showSection('clean', this)">
+          <span class="nav-step">3</span> Data Cleaning
+        </button>
+        <button class="nav-btn" onclick="showSection('compare', this)">
+          <span class="nav-step">4</span> Comparison
+        </button>
+        <button class="nav-btn" onclick="showSection('insights', this)">
+          <span class="nav-step">5</span> Insights
+        </button>
+        <button class="nav-btn" onclick="showSection('visualize', this)">
+          <span class="nav-step">6</span> Dashboard
+        </button>
+      </div>
+      <button class="back-btn" onclick="goToLanding()">← Back to Home</button>
+    </aside>
+
+    <main class="main-content">
+
+      <!-- UPLOAD -->
+      <section id="upload" class="section active">
+        <div class="page-head">
+          <div class="page-title">Upload Dataset</div>
+          <div class="page-desc">Load a CSV or Excel file to begin. Headers must be in the first row.</div>
+        </div>
+        <div class="upload-zone" id="uploadZone">
+          <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" onchange="handleFileUpload()" />
+          <span class="upload-icon-big">📂</span>
+          <div class="upload-title-big">Drop file here or click to browse</div>
+          <div class="upload-sub-big">Accepts .csv · .xlsx · .xls — headers required in row 1</div>
+        </div>
+        <div class="alert alert-info" style="margin-top:16px;">
+          <span>💡</span>
+          <span>The system auto-detects column types, blank values, duplicates, and basic statistics once uploaded.</span>
+        </div>
+        <div id="uploadSummary" class="stat-grid" style="display:none;margin-top:24px;"></div>
+        <div id="originalTable"></div>
+      </section>
+
+      <!-- PROFILE -->
+      <section id="profile" class="section">
+        <div class="page-head">
+          <div class="page-title">Data Profiling</div>
+          <div class="page-desc">Column types, missing values, and basic statistics.</div>
+        </div>
+        <div id="profileCards" class="stat-grid"></div>
+        <div id="profileTable"></div>
+      </section>
+
+      <!-- CLEAN -->
+      <section id="clean" class="section">
+        <div class="page-head">
+          <div class="page-title">Data Cleaning</div>
+          <div class="page-desc">Apply transformations. Modified cells highlight in amber.</div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Cleaning Options</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-lbl">Missing Values</label>
+              <select id="missingMethod">
+                <option value="fill_blank">Replace blanks with N/A</option>
+                <option value="remove_blank_rows">Remove rows with blanks</option>
+                <option value="zero_numeric">Fill numeric blanks with 0</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-lbl">Text Standardization</label>
+              <select id="textMethod">
+                <option value="trim">Trim extra spaces</option>
+                <option value="uppercase">UPPERCASE</option>
+                <option value="lowercase">lowercase</option>
+                <option value="titlecase">Title Case</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-lbl">Invalid Data</label>
+              <select id="invalidMethod">
+                <option value="none">No filter</option>
+                <option value="negative_numeric">Remove negative numeric rows</option>
+                <option value="empty_first_column">Remove empty first-column rows</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="cleanDataset()">⚡ Clean Dataset</button>
+            <button class="btn" onclick="resetCleanedData()">↺ Reset</button>
+            <button class="btn btn-ghost-green" onclick="downloadCleanedCSV()">⬇ Download CSV</button>
+          </div>
+        </div>
+        <div class="legend">
+          <span class="lpill lp-y">Yellow = modified cell</span>
+          <span class="lpill lp-r">Red row = removed</span>
+          <span class="lpill lp-b">Blue tint = blank row</span>
+        </div>
+        <div id="cleaningReport"></div>
+        <div id="cleanedTable"></div>
+      </section>
+
+      <!-- COMPARE -->
+      <section id="compare" class="section">
+        <div class="page-head">
+          <div class="page-title">Data Comparison</div>
+          <div class="page-desc">Original vs cleaned. Amber cells show what changed.</div>
+        </div>
+        <div id="comparisonSummary" class="stat-grid"></div>
+        <div id="comparisonTable"></div>
+      </section>
+
+      <!-- INSIGHTS -->
+      <section id="insights" class="section">
+        <div class="page-head">
+          <div class="page-title">Insights Generation</div>
+          <div class="page-desc">Auto-generated summary statistics, top values, patterns, and plain-language interpretations of your cleaned data.</div>
+        </div>
+
+        <div id="insightsEmpty" class="empty-state">
+          <span class="empty-state-icon">🧠</span>
+          <div class="empty-state-title">No data loaded yet</div>
+          <div>Upload a dataset first to generate insights.</div>
+        </div>
+
+        <div id="insightsContent" style="display:none;">
+
+          <!-- Summary Stats row -->
+          <div id="insightsSummaryCards" class="stat-grid" style="margin-bottom:20px;"></div>
+
+          <div class="insights-grid">
+
+            <!-- Most Frequent Values -->
+            <div class="insight-card">
+              <div class="insight-card-title">
+                <span class="dot dot-blue"></span> Most Frequent Values
+              </div>
+              <div id="insightsFrequent"></div>
+            </div>
+
+            <!-- Numeric Summary -->
+            <div class="insight-card">
+              <div class="insight-card-title">
+                <span class="dot dot-green"></span> Numeric Column Stats
+              </div>
+              <div id="insightsNumeric"></div>
+            </div>
+
+          </div>
+
+          <!-- Trends & Patterns -->
+          <div class="insight-card" style="margin-bottom:20px;">
+            <div class="insight-card-title">
+              <span class="dot dot-amber"></span> Trends &amp; Patterns
+            </div>
+            <div id="insightsTrends"></div>
+          </div>
+
+          <!-- Interpretations -->
+          <div class="insight-card">
+            <div class="insight-card-title">
+              <span class="dot dot-purple"></span> Simple Interpretations
+            </div>
+            <div id="insightsInterpretations"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- VISUALIZE -->
+      <section id="visualize" class="section">
+        <div class="page-head">
+          <div class="page-title">Dashboard</div>
+          <div class="page-desc">Generate charts from your cleaned data.</div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Chart Configuration</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-lbl">Chart Type</label>
+              <select id="chartType">
+                <option value="bar">Bar Chart</option>
+                <option value="line">Line Chart</option>
+                <option value="pie">Pie Chart</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-lbl">Label Column</label>
+              <select id="labelColumn"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-lbl">Value Column</label>
+              <select id="valueColumn"></select>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="createChart()">📊 Generate Chart</button>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="mainChart"></canvas>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+
+<script>
+  /* ── CURSOR ── */
+  const dot  = document.getElementById('cursorDot');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    dot.style.left = mx + 'px'; dot.style.top = my + 'px';
+  });
+  (function animRing() {
+    rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+    ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+    requestAnimationFrame(animRing);
+  })();
+  document.querySelectorAll('button, a, select, input').forEach(el => {
+    el.addEventListener('mouseenter', () => { ring.style.width='48px'; ring.style.height='48px'; ring.style.borderColor='rgba(57,255,160,0.7)'; });
+    el.addEventListener('mouseleave', () => { ring.style.width='32px'; ring.style.height='32px'; ring.style.borderColor='rgba(57,255,160,0.4)'; });
+  });
+
+  /* ── PAGE SWITCHING ── */
+  function goToApp() {
+    document.getElementById('landing').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    window.scrollTo(0,0);
+  }
+  function goToLanding() {
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('landing').style.display = 'block';
+    window.scrollTo(0,0);
+  }
+
+  /* ── SCROLL ANIMATIONS ── */
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.transitionDelay = (e.target.dataset.delay || 0) + 'ms';
+        e.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.feature-card, .step-item, .stat-item').forEach((el, i) => {
+    el.dataset.delay = (i % 4) * 80;
+    observer.observe(el);
+  });
+
+  /* ── TOAST ── */
+  function showToast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.innerHTML = `<span class="toast-dot"></span> ${msg}`;
+    document.body.appendChild(t);
+    setTimeout(() => { t.style.animation = 'toastOut 0.35s forwards'; setTimeout(() => t.remove(), 350); }, 2800);
+  }
+
+  /* ── DATA STATE ── */
+  let originalData = [], cleanedData = [], headers = [];
+  let changeLog = {}, removedRows = [], chartInstance = null;
+
+  /* ── SECTION NAV ── */
+  function showSection(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+    if (id === 'insights') generateInsights();
+  }
+
+  /* ── FILE UPLOAD ── */
+  function handleFileUpload() {
+    const file = document.getElementById('fileInput').files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      if (!json.length) { alert('No readable data found.'); return; }
+      originalData = json;
+      cleanedData = JSON.parse(JSON.stringify(originalData));
+      headers = Object.keys(originalData[0]);
+      changeLog = {}; removedRows = [];
+      displayUploadSummary(file.name);
+      renderTable('originalTable', originalData, file.name + ' — Preview');
+      generateProfile();
+      updateColumnSelectors();
+      renderTable('cleanedTable', cleanedData, 'Cleaned Dataset Preview');
+      generateComparison();
+      document.getElementById('uploadSummary').style.display = 'grid';
+      showToast('✅ Dataset loaded — ' + originalData.length + ' rows');
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function displayUploadSummary(name) {
+    document.getElementById('uploadSummary').innerHTML = `
+      <div class="stat-card"><div class="stat-lbl">File</div><div class="stat-val sv-sm">${name}</div></div>
+      <div class="stat-card"><div class="stat-lbl">Rows</div><div class="stat-val sv-green">${originalData.length}</div></div>
+      <div class="stat-card"><div class="stat-lbl">Columns</div><div class="stat-val sv-blue">${headers.length}</div></div>
+      <div class="stat-card"><div class="stat-lbl">Duplicates</div><div class="stat-val sv-amber">${countDuplicates(originalData)}</div></div>
+    `;
+  }
+
+  /* ── RENDER TABLE ── */
+  function renderTable(containerId, data, title, options = {}) {
+    const c = document.getElementById(containerId);
+    if (!data || !data.length) {
+      c.innerHTML = `<div class="empty-state"><span class="empty-state-icon">📭</span><div class="empty-state-title">No data available</div></div>`;
+      return;
+    }
+    let html = `
+      <div class="table-container">
+        <div class="table-bar">
+          <span class="table-bar-title">${title}</span>
+          <span class="table-bar-meta">${data.length} rows · ${headers.length} cols</span>
+        </div>
+        <div class="table-scroll"><table><thead><tr><th>#</th>`;
+    headers.forEach(h => html += `<th>${h}</th>`);
+    html += '</tr></thead><tbody>';
+    data.forEach((row, ri) => {
+      let rc = '';
+      if (options.markBlankRows && isBlankRow(row)) rc = 'row-blank';
+      if (options.removedIndexes && options.removedIndexes.includes(ri)) rc = 'row-removed';
+      html += `<tr class="${rc}"><td class="rn">${ri+1}</td>`;
+      headers.forEach(h => {
+        const ch = changeLog[`${ri}-${h}`] ? 'cell-changed' : '';
+        html += `<td class="${ch}">${row[h] ?? ''}</td>`;
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table></div></div>';
+    c.innerHTML = html;
+  }
+
+  /* ── PROFILING ── */
+  function generateProfile() {
+    if (!originalData.length) return;
+    let totalMissing = 0;
+    headers.forEach(h => { totalMissing += originalData.filter(r => r[h] === '' || r[h] == null).length; });
+    const dupes = countDuplicates(originalData);
+    const blanks = originalData.filter(r => isBlankRow(r)).length;
+    document.getElementById('profileCards').innerHTML = `
+      <div class="stat-card"><div class="stat-lbl">Rows</div><div class="stat-val sv-green">${originalData.length}</div></div>
+      <div class="stat-card"><div class="stat-lbl">Columns</div><div class="stat-val sv-blue">${headers.length}</div></div>
+      <div class="stat-card"><div class="stat-lbl">Missing Values</div><div class="stat-val sv-amber">${totalMissing}</div></div>
+      <div class="stat-card"><div class="stat-lbl">Duplicates</div><div class="stat-val sv-red">${dupes}</div></div>
+      <div class="stat-card"><div class="stat-lbl">Blank Rows</div><div class="stat-val">${blanks}</div></div>
+    `;
+    let html = `
+      <div class="table-container">
+        <div class="table-bar"><span class="table-bar-title">Column Profile</span><span class="table-bar-meta">${headers.length} columns</span></div>
+        <div class="table-scroll"><table><thead><tr><th>Column</th><th>Type</th><th>Missing</th><th>Unique</th><th>Stats</th></tr></thead><tbody>`;
+    headers.forEach(h => {
+      const vals = originalData.map(r => r[h]).filter(v => v !== '' && v != null);
+      const missing = originalData.length - vals.length;
+      const type = detectType(vals);
+      const unique = new Set(vals.map(String)).size;
+      const stats = getBasicStats(vals, type);
+      const bc = type==='Numeric'?'tb-num':type==='Date'?'tb-date':type==='Empty'?'tb-empty':'tb-text';
+      html += `<tr>
+        <td style="font-weight:500">${h}</td>
+        <td><span class="type-badge ${bc}">${type}</span></td>
+        <td>${missing > 0 ? `<span style="color:var(--accent3)">${missing}</span>` : '0'}</td>
+        <td>${unique}</td>
+        <td style="color:var(--text-muted);font-size:12px">${stats}</td>
+      </tr>`;
+    });
+    html += '</tbody></table></div></div>';
+    document.getElementById('profileTable').innerHTML = html;
+  }
+
+  /* ── CLEANING ── */
+  function cleanDataset() {
+    if (!originalData.length) { alert('Upload a dataset first.'); return; }
+    const mm = document.getElementById('missingMethod').value;
+    const tm = document.getElementById('textMethod').value;
+    const im = document.getElementById('invalidMethod').value;
+    cleanedData = JSON.parse(JSON.stringify(originalData));
+    changeLog = {}; removedRows = [];
+    let modCells=0, remDupes=0, remBlanks=0, remInvalid=0;
+    cleanedData.forEach((row, ri) => {
+      headers.forEach(h => {
+        const old = row[h]; let nv = old;
+        if (typeof nv === 'string') {
+          if (tm==='trim') nv=nv.trim();
+          if (tm==='uppercase') nv=nv.trim().toUpperCase();
+          if (tm==='lowercase') nv=nv.trim().toLowerCase();
+          if (tm==='titlecase') nv=toTitleCase(nv.trim());
+        }
+        if (old !== nv) { row[h]=nv; changeLog[`${ri}-${h}`]=true; modCells++; }
+      });
+    });
+    if (mm==='remove_blank_rows') {
+      const before = cleanedData.length;
+      cleanedData = cleanedData.filter(row => !headers.some(h => row[h]==='' || row[h]==null));
+      remBlanks = before - cleanedData.length;
+    } else {
+      cleanedData.forEach((row, ri) => {
+        headers.forEach(h => {
+          if (row[h]==='' || row[h]==null) {
+            let rep = 'N/A'; if (mm==='zero_numeric') rep=0;
+            row[h]=rep; changeLog[`${ri}-${h}`]=true; modCells++;
+          }
+        });
+      });
+    }
+    const seen = new Set(); const nd = [];
+    cleanedData.forEach(row => {
+      const k = JSON.stringify(row);
+      if (seen.has(k)) remDupes++; else { seen.add(k); nd.push(row); }
+    });
+    cleanedData = nd;
+    if (im !== 'none') {
+      const before = cleanedData.length;
+      cleanedData = cleanedData.filter(row => {
+        let inv = false;
+        if (im==='negative_numeric') inv = headers.some(h => !isNaN(Number(row[h])) && Number(row[h])<0);
+        if (im==='empty_first_column') inv = row[headers[0]]==='' || row[headers[0]]==null;
+        return !inv;
+      });
+      remInvalid = before - cleanedData.length;
+    }
+    document.getElementById('cleaningReport').innerHTML = `
+      <div class="alert alert-info">✅ Cleaning complete — modified cells highlighted in amber below.</div>
+      <div class="stat-grid" style="margin-bottom:20px">
+        <div class="stat-card"><div class="stat-lbl">Modified Cells</div><div class="stat-val sv-amber">${modCells}</div></div>
+        <div class="stat-card"><div class="stat-lbl">Dupes Removed</div><div class="stat-val sv-red">${remDupes}</div></div>
+        <div class="stat-card"><div class="stat-lbl">Blank Rows Removed</div><div class="stat-val sv-red">${remBlanks}</div></div>
+        <div class="stat-card"><div class="stat-lbl">Invalid Rows Removed</div><div class="stat-val sv-red">${remInvalid}</div></div>
+      </div>
+    `;
+    renderTable('cleanedTable', cleanedData, 'Cleaned Dataset');
+    generateComparison(); updateColumnSelectors();
+    showToast('⚡ Dataset cleaned successfully');
+  }
+
+  function resetCleanedData() {
+    cleanedData = JSON.parse(JSON.stringify(originalData));
+    changeLog = {}; removedRows = [];
+    document.getElementById('cleaningReport').innerHTML = `<div class="alert alert-warn">↺ Cleaned data reset to original dataset.</div>`;
+    renderTable('cleanedTable', cleanedData, 'Dataset (Reset)');
+    generateComparison();
+    showToast('↺ Reset to original');
+  }
+
+  /* ── COMPARISON ── */
+  function generateComparison() {
+    if (!originalData.length) return;
+    const removed = Math.max(originalData.length - cleanedData.length, 0);
+    const changed = Object.keys(changeLog).length;
+    document.getElementById('comparisonSummary').innerHTML = `
+      <div class="stat-card"><div class="stat-lbl">Original Rows</div><div class="stat-val">${originalData.length}</div></div>
+      <div class="stat-card"><div class="stat-lbl">Cleaned Rows</div><div class="stat-val sv-green">${cleanedData.length}</div></div>
+      <div class="stat-card"><div class="stat-lbl">Rows Removed</div><div class="stat-val sv-red">${removed}</div></div>
+      <div class="stat-card"><div class="stat-lbl">Cells Changed</div><div class="stat-val sv-amber">${changed}</div></div>
+    `;
+    let html = `
+      <div class="alert alert-warn" style="margin-bottom:16px">⚡ Amber = changed value. Removed rows show [Removed] in the cleaned column.</div>
+      <div class="table-container">
+        <div class="table-bar">
+          <span class="table-bar-title">Original vs Cleaned</span>
+          <span class="table-bar-meta">${Math.max(originalData.length,cleanedData.length)} rows</span>
+        </div>
+        <div class="table-scroll"><table><thead><tr><th>#</th>`;
+    headers.forEach(h => html += `<th>${h} ↦ orig</th><th>${h} ↦ clean</th>`);
+    html += '</tr></thead><tbody>';
+    const mx = Math.max(originalData.length, cleanedData.length);
+    for (let i=0; i<mx; i++) {
+      html += '<tr>';
+      html += `<td class="rn">${i+1}</td>`;
+      headers.forEach(h => {
+        const ov = originalData[i] ? originalData[i][h] : '';
+        const cv = cleanedData[i]  ? cleanedData[i][h]  : '[Removed]';
+        const chg = ov !== cv;
+        html += `<td>${ov??''}</td><td class="${chg?'cell-changed':''}">${cv??''}</td>`;
+      });
+      html += '</tr>';
+    }
+    html += '</tbody></table></div></div>';
+    document.getElementById('comparisonTable').innerHTML = html;
+  }
+
+  /* ══════════════════════════════════════════
+     INSIGHTS GENERATION
+  ══════════════════════════════════════════ */
+  function generateInsights() {
+    const data = cleanedData.length ? cleanedData : originalData;
+    if (!data.length) {
+      document.getElementById('insightsEmpty').style.display = 'block';
+      document.getElementById('insightsContent').style.display = 'none';
+      return;
+    }
+    document.getElementById('insightsEmpty').style.display = 'none';
+    document.getElementById('insightsContent').style.display = 'block';
+
+    const totalCells = data.length * headers.length;
+    let missingCount = 0;
+    headers.forEach(h => { missingCount += data.filter(r => r[h]===''||r[h]==null||r[h]==='N/A').length; });
+    const completeness = (((totalCells - missingCount) / totalCells) * 100).toFixed(1);
+    const numericCols = headers.filter(h => {
+      const vals = data.map(r=>r[h]).filter(v=>v!==''&&v!=null&&v!=='N/A');
+      return detectType(vals) === 'Numeric';
+    });
+    const textCols = headers.filter(h => {
+      const vals = data.map(r=>r[h]).filter(v=>v!==''&&v!=null&&v!=='N/A');
+      return detectType(vals) === 'Text';
+    });
+
+    /* ── Summary Cards ── */
+    document.getElementById('insightsSummaryCards').innerHTML = `
+      <div class="stat-card"><div class="stat-lbl">Total Records</div><div class="stat-val sv-green">${data.length}</div></div>
+      <div class="stat-card"><div class="stat-lbl">Completeness</div><div class="stat-val sv-blue">${completeness}%</div></div>
+      <div class="stat-card"><div class="stat-lbl">Numeric Cols</div><div class="stat-val sv-amber">${numericCols.length}</div></div>
+      <div class="stat-card"><div class="stat-lbl">Text Cols</div><div class="stat-val sv-purple">${textCols.length}</div></div>
+      <div class="stat-card"><div class="stat-lbl">Missing Cells</div><div class="stat-val sv-red">${missingCount}</div></div>
+    `;
+
+    /* ── Most Frequent Values ── */
+    const freqColCandidates = textCols.length ? textCols : headers;
+    const freqCol = freqColCandidates[0];
+    const freqMap = {};
+    data.forEach(r => {
+      const v = String(r[freqCol]??'').trim();
+      if (v && v !== 'N/A') freqMap[v] = (freqMap[v]||0) + 1;
+    });
+    const freqEntries = Object.entries(freqMap).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    const maxFreq = freqEntries[0]?.[1] || 1;
+    const barColors = ['#39ffa0','#6e8eff','#ffc142','#ff5e6c','#a78bfa','#06d6a0','#f59e0b','#60a5fa'];
+
+    let freqHtml = `<div style="font-size:11px;color:var(--text-muted);margin-bottom:12px;">Column: <span style="color:var(--text)">${freqCol}</span></div>`;
+    if (freqEntries.length) {
+      freqEntries.forEach(([val, cnt], i) => {
+        const pct = ((cnt/maxFreq)*100).toFixed(0);
+        freqHtml += `
+          <div class="freq-row">
+            <span class="freq-label" title="${val}">${val}</span>
+            <div class="freq-bar-wrap"><div class="freq-bar" style="width:${pct}%;background:${barColors[i%barColors.length]}"></div></div>
+            <span class="freq-count">${cnt}</span>
+          </div>`;
+      });
+
+      if (freqColCandidates.length > 1) {
+        freqHtml += `<div style="margin-top:12px;font-size:11px;color:var(--text-muted);">Other text columns: `;
+        freqColCandidates.slice(1,4).forEach(c => {
+          const topVal = getTopFreqVal(data, c);
+          freqHtml += `<span style="color:var(--text)">${c}</span>: ${topVal} &nbsp;`;
+        });
+        freqHtml += `</div>`;
+      }
+    } else {
+      freqHtml += '<div style="color:var(--text-muted);font-size:13px;">No categorical data found.</div>';
+    }
+    document.getElementById('insightsFrequent').innerHTML = freqHtml;
+
+    /* ── Numeric Column Stats ── */
+    let numHtml = '';
+    if (numericCols.length) {
+      numericCols.slice(0,5).forEach(h => {
+        const nums = data.map(r=>Number(r[h])).filter(n=>!isNaN(n));
+        if (!nums.length) return;
+        const sum = nums.reduce((a,b)=>a+b,0);
+        const mean = sum/nums.length;
+        const sorted = [...nums].sort((a,b)=>a-b);
+        const median = sorted.length % 2 === 0
+          ? (sorted[sorted.length/2-1]+sorted[sorted.length/2])/2
+          : sorted[Math.floor(sorted.length/2)];
+        const variance = nums.reduce((acc,n)=>acc+(n-mean)**2,0)/nums.length;
+        const stddev = Math.sqrt(variance);
+        numHtml += `
+          <div style="margin-bottom:16px;">
+            <div style="font-size:12px;font-weight:500;color:var(--accent);margin-bottom:8px;">${h}</div>
+            <div class="col-stat-row"><span class="col-stat-key">Min</span><span class="col-stat-val">${Math.min(...nums).toLocaleString()}</span></div>
+            <div class="col-stat-row"><span class="col-stat-key">Max</span><span class="col-stat-val">${Math.max(...nums).toLocaleString()}</span></div>
+            <div class="col-stat-row"><span class="col-stat-key">Mean</span><span class="col-stat-val">${mean.toFixed(2)}</span></div>
+            <div class="col-stat-row"><span class="col-stat-key">Median</span><span class="col-stat-val">${median.toFixed(2)}</span></div>
+            <div class="col-stat-row"><span class="col-stat-key">Std Dev</span><span class="col-stat-val">${stddev.toFixed(2)}</span></div>
+            <div class="col-stat-row"><span class="col-stat-key">Sum</span><span class="col-stat-val">${sum.toLocaleString(undefined,{maximumFractionDigits:2})}</span></div>
+          </div>`;
+      });
+    } else {
+      numHtml = '<div style="color:var(--text-muted);font-size:13px;">No numeric columns detected.</div>';
+    }
+    document.getElementById('insightsNumeric').innerHTML = numHtml;
+
+    /* ── Trends & Patterns ── */
+    const trends = detectTrends(data, numericCols, textCols, missingCount, totalCells);
+    let trendHtml = '';
+    trends.forEach(t => {
+      trendHtml += `
+        <div class="trend-item">
+          <span class="trend-icon">${t.icon}</span>
+          <div>
+            <div class="trend-text">${t.text}</div>
+            <div class="trend-meta">${t.meta}</div>
+          </div>
+        </div>`;
+    });
+    document.getElementById('insightsTrends').innerHTML = trendHtml || '<div style="color:var(--text-muted);font-size:13px;">No notable trends detected.</div>';
+
+    /* ── Interpretations ── */
+    const interps = buildInterpretations(data, numericCols, textCols, missingCount, totalCells, completeness);
+    let interpHtml = '';
+    interps.forEach(i => {
+      interpHtml += `
+        <div class="interp-item ${i.type}">
+          <span class="interp-icon">${i.icon}</span>
+          <div class="interp-text ${i.type}-text">${i.text}</div>
+        </div>`;
+    });
+    document.getElementById('insightsInterpretations').innerHTML = interpHtml;
+
+    showToast('🧠 Insights generated');
+  }
+
+  function detectTrends(data, numericCols, textCols, missingCount, totalCells) {
+    const trends = [];
+
+    /* Numeric trends */
+    numericCols.slice(0,3).forEach(h => {
+      const nums = data.map(r=>Number(r[h])).filter(n=>!isNaN(n));
+      if (nums.length < 3) return;
+
+      /* Simple linear direction over first vs last quarter */
+      const q = Math.floor(nums.length/4);
+      const firstQ = nums.slice(0,q).reduce((a,b)=>a+b,0)/q;
+      const lastQ  = nums.slice(-q).reduce((a,b)=>a+b,0)/q;
+      const delta  = ((lastQ - firstQ)/Math.abs(firstQ||1)*100).toFixed(1);
+      if (Math.abs(delta) > 5) {
+        trends.push({
+          icon: delta > 0 ? '📈' : '📉',
+          text: `${h} shows a ${delta > 0 ? 'rising' : 'falling'} trend from the first to the last quarter of records.`,
+          meta: `First-quarter avg: ${firstQ.toFixed(2)} → Last-quarter avg: ${lastQ.toFixed(2)} (${delta > 0 ? '+' : ''}${delta}%)`
+        });
+      }
+
+      /* Outlier check: values beyond 2× std dev */
+      const mean = nums.reduce((a,b)=>a+b,0)/nums.length;
+      const std  = Math.sqrt(nums.reduce((a,n)=>a+(n-mean)**2,0)/nums.length);
+      const outliers = nums.filter(n => Math.abs(n-mean) > 2*std);
+      if (outliers.length > 0) {
+        trends.push({
+          icon: '⚠️',
+          text: `${h} has ${outliers.length} potential outlier${outliers.length>1?'s':''} (values beyond 2× std dev).`,
+          meta: `Range of outliers: ${Math.min(...outliers).toFixed(2)} – ${Math.max(...outliers).toFixed(2)}`
+        });
+      }
+    });
+
+    /* Cardinality insight for text columns */
+    textCols.slice(0,2).forEach(h => {
+      const vals = data.map(r=>String(r[h]||'')).filter(v=>v&&v!=='N/A');
+      const unique = new Set(vals).size;
+      const ratio  = unique/vals.length;
+      if (ratio < 0.1 && vals.length > 10) {
+        trends.push({
+          icon: '🔁',
+          text: `"${h}" is a low-cardinality column — only ${unique} unique value${unique>1?'s':''} across ${vals.length} records.`,
+          meta: 'Good candidate for categorical grouping or encoding.'
+        });
+      } else if (ratio > 0.9 && vals.length > 10) {
+        trends.push({
+          icon: '🔑',
+          text: `"${h}" appears to be a high-cardinality or ID-like column (${unique} unique values in ${vals.length} records).`,
+          meta: 'May not be useful for grouping or aggregation.'
+        });
+      }
+    });
+
+    /* Row count relative to columns */
+    if (data.length < headers.length * 3) {
+      trends.push({
+        icon: '📐',
+        text: `Dataset is wide relative to its depth — ${headers.length} columns for only ${data.length} rows.`,
+        meta: 'Statistical conclusions may be limited with this sample size.'
+      });
+    }
+
+    /* Missing data distribution */
+    const missingPct = (missingCount/totalCells*100).toFixed(1);
+    if (missingCount > 0) {
+      const worstCol = headers.reduce((best, h) => {
+        const cnt = data.filter(r=>r[h]===''||r[h]==null||r[h]==='N/A').length;
+        return cnt > (best.cnt||0) ? {col:h,cnt} : best;
+      }, {});
+      trends.push({
+        icon: '🕳️',
+        text: `${missingPct}% of all cells have missing or N/A values. The most affected column is "${worstCol.col}" with ${worstCol.cnt} missing values.`,
+        meta: 'Consider imputation or removal strategies for downstream analysis.'
+      });
+    }
+
+    if (!trends.length) {
+      trends.push({ icon: '✅', text: 'Data appears consistent with no strong directional trends detected.', meta: 'All numeric columns remain stable across records.' });
+    }
+
+    return trends;
+  }
+
+  function buildInterpretations(data, numericCols, textCols, missingCount, totalCells, completeness) {
+    const interps = [];
+    const compNum = parseFloat(completeness);
+
+    if (compNum >= 95) {
+      interps.push({ type:'good', icon:'✅', text:`Dataset is highly complete at ${completeness}% — suitable for most analyses without imputation.` });
+    } else if (compNum >= 75) {
+      interps.push({ type:'warn', icon:'⚠️', text:`Dataset has ${completeness}% completeness. Missing values may skew results — consider filling or dropping incomplete rows before analysis.` });
+    } else {
+      interps.push({ type:'warn', icon:'🚨', text:`Completeness is low at ${completeness}%. A significant portion of data is missing, which may heavily affect analytical accuracy.` });
+    }
+
+    if (numericCols.length >= 2) {
+      interps.push({ type:'info', icon:'📊', text:`With ${numericCols.length} numeric columns available, this dataset is well-suited for correlation analysis, regression, or aggregation dashboards.` });
+    }
+
+    if (textCols.length >= 1) {
+      const dominated = textCols.filter(h => {
+        const vals = data.map(r=>String(r[h]||'')).filter(v=>v&&v!=='N/A');
+        return new Set(vals).size < 10;
+      });
+      if (dominated.length) {
+        interps.push({ type:'info', icon:'🏷️', text:`Columns ${dominated.map(c=>`"${c}"`).join(', ')} look like categories. These are ideal for grouping, filtering, or pie chart breakdown.` });
+      }
+    }
+
+    if (countDuplicates(data) === 0) {
+      interps.push({ type:'good', icon:'✅', text:'No duplicate rows detected in the cleaned dataset — data integrity appears strong.' });
+    } else {
+      interps.push({ type:'warn', icon:'⚠️', text:`Duplicates remain in the dataset. Run the cleaning step with deduplication to resolve this.` });
+    }
+
+    if (data.length >= 1000) {
+      interps.push({ type:'good', icon:'📦', text:`With ${data.length.toLocaleString()} records, this dataset has enough volume for statistical significance in most analyses.` });
+    } else if (data.length < 30) {
+      interps.push({ type:'warn', icon:'📐', text:`Only ${data.length} records — small sample sizes can produce unreliable averages, trends, and charts. Collect more data if possible.` });
+    }
+
+    numericCols.slice(0,2).forEach(h => {
+      const nums = data.map(r=>Number(r[h])).filter(n=>!isNaN(n));
+      if (!nums.length) return;
+      const mean = nums.reduce((a,b)=>a+b,0)/nums.length;
+      const std  = Math.sqrt(nums.reduce((a,n)=>a+(n-mean)**2,0)/nums.length);
+      const cv   = (std/Math.abs(mean||1)*100).toFixed(1);
+      if (parseFloat(cv) > 50) {
+        interps.push({ type:'warn', icon:'📉', text:`"${h}" has high variability (CV = ${cv}%). The data is widely spread — mean alone may not be a good summary; consider median or range instead.` });
+      }
+    });
+
+    return interps;
+  }
+
+  function getTopFreqVal(data, col) {
+    const map = {};
+    data.forEach(r => { const v=String(r[col]||'').trim(); if(v&&v!=='N/A') map[v]=(map[v]||0)+1; });
+    const top = Object.entries(map).sort((a,b)=>b[1]-a[1])[0];
+    return top ? `${top[0]} (${top[1]}×)` : '—';
+  }
+
+  /* ── CHART ── */
+  function updateColumnSelectors() {
+    ['labelColumn','valueColumn'].forEach(id => {
+      const s = document.getElementById(id);
+      s.innerHTML = headers.map(h=>`<option value="${h}">${h}</option>`).join('');
+    });
+  }
+
+  function createChart() {
+    if (!cleanedData.length) { alert('Upload a dataset first.'); return; }
+    const type = document.getElementById('chartType').value;
+    const lc   = document.getElementById('labelColumn').value;
+    const vc   = document.getElementById('valueColumn').value;
+    const grouped = {};
+    cleanedData.forEach(r => {
+      const lbl = r[lc] || 'Unknown';
+      const val = Number(r[vc]);
+      grouped[lbl] = (grouped[lbl]||0) + (isNaN(val)?1:val);
+    });
+    const labels = Object.keys(grouped).slice(0,20);
+    const values = labels.map(l => grouped[l]);
+    const palette = ['#39ffa0','#6e8eff','#ffc142','#ff5e6c','#06d6a0','#a78bfa','#f59e0b','#34d399','#f87171','#60a5fa'];
+    const ctx = document.getElementById('mainChart').getContext('2d');
+    if (chartInstance) chartInstance.destroy();
+    chartInstance = new Chart(ctx, {
+      type,
+      data: {
+        labels,
+        datasets: [{
+          label: `${vc} by ${lc}`,
+          data: values,
+          backgroundColor: type==='pie' ? palette.slice(0,labels.length).map(c=>c+'bb') : 'rgba(57,255,160,0.18)',
+          borderColor: type==='pie' ? palette.slice(0,labels.length) : '#39ffa0',
+          borderWidth: 1.5,
+          borderRadius: type==='bar' ? 6 : 0,
+          tension: 0.4,
+          fill: type==='line',
+          pointBackgroundColor: '#39ffa0',
+          pointRadius: 4,
+          pointHoverRadius: 6,
+        }]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false,
+        animation: { duration: 700, easing: 'easeInOutQuart' },
+        plugins: {
+          legend: { labels: { color:'#5a6580', font:{family:"'DM Mono',monospace",size:12} } },
+          title: { display:true, text:`${vc} by ${lc}`, color:'#dde3f0', font:{family:"'Syne',sans-serif",size:14,weight:'600'} }
+        },
+        scales: type==='pie' ? {} : {
+          x: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#5a6580',font:{family:"'DM Mono',monospace",size:11}} },
+          y: { beginAtZero:true, grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#5a6580',font:{family:"'DM Mono',monospace",size:11}} }
+        }
+      }
+    });
+    showToast('📊 Chart rendered');
+  }
+
+  /* ── DOWNLOAD ── */
+  function downloadCleanedCSV() {
+    if (!cleanedData.length) { alert('No cleaned data to download.'); return; }
+    const ws = XLSX.utils.json_to_sheet(cleanedData);
+    const csv = XLSX.utils.sheet_to_csv(ws);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8;'}));
+    a.download = 'cleaned_dataset.csv';
+    a.click();
+    showToast('⬇ CSV downloaded');
+  }
+
+  /* ── HELPERS ── */
+  function isBlankRow(row)  { return headers.every(h => row[h]===''||row[h]==null); }
+  function toTitleCase(t)   { return t.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()); }
+  function countDuplicates(data) {
+    const seen=new Set(); let d=0;
+    data.forEach(r=>{ const k=JSON.stringify(r); if(seen.has(k))d++; else seen.add(k); });
+    return d;
+  }
+  function detectType(values) {
+    if (!values.length) return 'Empty';
+    const nr = values.filter(v=>!isNaN(parseFloat(v))&&isFinite(v)).length/values.length;
+    const dr = values.filter(v=>!isNaN(Date.parse(v))).length/values.length;
+    if (nr>=0.8) return 'Numeric';
+    if (dr>=0.8) return 'Date';
+    return 'Text';
+  }
+  function getBasicStats(values, type) {
+    if (type==='Numeric') {
+      const nums = values.map(Number).filter(n=>!isNaN(n));
+      if (!nums.length) return '—';
+      const mean = nums.reduce((a,b)=>a+b,0)/nums.length;
+      return `Min ${Math.min(...nums)} · Max ${Math.max(...nums)} · Avg ${mean.toFixed(2)}`;
+    }
+    return `Mode: ${getMostFrequent(values)}`;
+  }
+  function getMostFrequent(vals) {
+    const f={}; vals.forEach(v=>f[v]=(f[v]||0)+1);
+    let mk='N/A',mv=0;
+    Object.entries(f).forEach(([k,v])=>{ if(v>mv){mk=k;mv=v;} });
+    return `${mk} (${mv}×)`;
+  }
+</script>
+</body>
+</html>
